@@ -1,0 +1,6 @@
+# Geheimnisse und Erzeugtes
+.env
+build/
+sdkconfig
+sdkconfig.old
+*:Zone.Identifier
