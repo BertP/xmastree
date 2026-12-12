@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xmastree</title>
+<style>
+  :root { color-scheme: dark; }
+  body { font: 16px/1.4 system-ui, sans-serif; background: #0b1410; color: #e6efe9; margin: 0; padding: 16px; }
+  main { max-width: 460px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #8fb5a0; margin: 0 0 10px; }
+  section { background: #13221b; border: 1px solid #1f3a2d; border-radius: 10px; padding: 14px; margin: 14px 0; }
+  .sub { color: #8fb5a0; font-size: 14px; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 14px; }
+  .row span:first-child { color: #8fb5a0; }
+  input[type=range] { width: 100%; }
+  input[type=password], input[type=file] { width: 100%; box-sizing: border-box; margin: 6px 0; }
+  input[type=password] { background: #0b1410; color: inherit; border: 1px solid #2a4a3a; border-radius: 6px; padding: 8px; }
+  button { background: #1f6f43; color: #fff; border: 0; border-radius: 8px; padding: 10px 14px; font-size: 15px; margin: 4px 6px 4px 0; cursor: pointer; }
+  button.alt { background: #2b3b34; }
+  button.warn { background: #8a3b2b; }
+  button:disabled { opacity: .45; cursor: default; }
+  progress { width: 100%; height: 14px; }
+  #msg { min-height: 1.4em; font-size: 14px; color: #f0c674; }
+  #warn { display: none; color: #f0c674; font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄 xmastree</h1>
+  <div class="sub" id="head">verbinde ...</div>
+
+  <section>
+    <h2>Helligkeit</h2>
+    <input type="range" id="br" min="5" max="255" value="60">
+    <div class="row"><span>Wert</span><span id="brv">-</span></div>
+    <button id="save" class="alt">Dauerhaft speichern</button>
+  </section>
+
+  <section>
+    <h2>Jetzt starten</h2>
+    <button id="santa">🎅 Santa</button>
+    <button id="meteor">☄ Sternschnuppe</button>
+    <button id="snow" class="alt">Schnee leeren</button>
+  </section>
+
+  <section>
+    <h2>Status</h2>
+    <div class="row"><span>WLAN</span><span id="s_wifi">-</span></div>
+    <div class="row"><span>IP</span><span id="s_ip">-</span></div>
+    <div class="row"><span>Firmware</span><span id="s_ver">-</span></div>
+    <div class="row"><span>Laufzeit</span><span id="s_up">-</span></div>
+    <div class="row"><span>Schneefall</span><span id="s_fl">-</span></div>
+    <div class="row"><span>Schneehöhe</span><span id="s_sn">-</span></div>
+    <div class="row"><span>Freier Speicher</span><span id="s_heap">-</span></div>
+  </section>
+
+  <section>
+    <h2>Firmware-Update und Neustart</h2>
+    <div id="warn">Gesperrt: In der .env ist keine OTA_PIN gesetzt.</div>
+    <input type="password" id="pin" placeholder="PIN" autocomplete="off">
+    <input type="file" id="file" accept=".bin">
+    <progress id="prog" value="0" max="100" hidden></progress>
+    <button id="ota" class="warn">Firmware einspielen</button>
+    <button id="reboot" class="alt">Neustart</button>
+    <div class="sub">Datei: build/xmastree.bin. Nach dem Update startet das Gerät neu. Bei einem Fehlstart geht es selbst auf die alte Version zurück.</div>
+  </section>
+
+  <div id="msg"></div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const msg = t => { $('msg').textContent = t; };
+let brTimer = null, lastSend = 0, editing = false;
+
+async function api(path, method, body, pin) {
+  const h = { 'Content-Type': 'application/json' };
+  if (pin) h['X-Pin'] = pin;
+  const r = await fetch(path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) throw new Error((await r.text()) || r.status);
+  return r.json();
+}
+
+function fmtUp(s) {
+  const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+  return (d ? d + ' d ' : '') + h + ' h ' + m + ' min';
+}
+
+async function refresh() {
+  try {
+    const s = await api('/api/state', 'GET');
+    $('head').textContent = 'verbunden, Slot ' + s.slot;
+    if (!editing) { $('br').value = s.brightness; $('brv').textContent = s.brightness; }
+    $('s_wifi').textContent = s.ssid + ' (' + s.rssi + ' dBm)';
+    $('s_ip').textContent = s.ip;
+    $('s_ver').textContent = s.version;
+    $('s_up').textContent = fmtUp(s.uptime);
+    $('s_fl').textContent = s.flakes + ' Flocken';
+    $('s_sn').textContent = s.snow + ' Pixel';
+    $('s_heap').textContent = Math.round(s.heap / 1024) + ' KB (Minimum ' + Math.round(s.minheap / 1024) + ' KB)';
+    $('warn').style.display = s.pin ? 'none' : 'block';
+    $('ota').disabled = $('reboot').disabled = !s.pin;
+  } catch (e) {
+    $('head').textContent = 'keine Verbindung';
+  }
+}
+
+$('br').addEventListener('input', () => {
+  editing = true;
+  $('brv').textContent = $('br').value;
+  const now = Date.now();
+  clearTimeout(brTimer);
+  const send = () => { lastSend = Date.now(); api('/api/params', 'POST', { brightness: +$('br').value }).catch(e => msg(e.message)); };
+  if (now - lastSend > 150) send(); else brTimer = setTimeout(send, 150);
+});
+$('br').addEventListener('change', () => { editing = false; });
+$('save').onclick = () => api('/api/save', 'POST').then(() => msg('Helligkeit gespeichert.')).catch(e => msg(e.message));
+$('santa').onclick = () => api('/api/event', 'POST', { santa: 1 }).then(() => msg('Santa kommt.')).catch(e => msg(e.message));
+$('meteor').onclick = () => api('/api/event', 'POST', { meteor: 1 }).then(() => msg('Sternschnuppe kommt.')).catch(e => msg(e.message));
+$('snow').onclick = () => api('/api/snow/reset', 'POST').then(() => msg('Schnee geleert.')).catch(e => msg(e.message));
+
+$('reboot').onclick = async () => {
+  try { await api('/api/reboot', 'POST', null, $('pin').value); msg('Neustart ...'); waitBack(); }
+  catch (e) { msg('Fehler: ' + e.message); }
+};
+
+$('ota').onclick = () => {
+  const f = $('file').files[0];
+  if (!f) { msg('Bitte zuerst build/xmastree.bin wählen.'); return; }
+  const x = new XMLHttpRequest();
+  x.open('POST', '/api/ota');
+  x.setRequestHeader('X-Pin', $('pin').value);
+  $('prog').hidden = false;
+  x.upload.onprogress = e => { if (e.lengthComputable) $('prog').value = e.loaded * 100 / e.total; };
+  x.onload = () => {
+    if (x.status === 200) { msg('Update eingespielt, Gerät startet neu ...'); waitBack(); }
+    else { msg('Fehler: ' + x.responseText); $('prog').hidden = true; }
+  };
+  x.onerror = () => { msg('Verbindung abgebrochen.'); $('prog').hidden = true; };
+  msg('Lade hoch ...');
+  x.send(f);
+};
+
+function waitBack() {
+  let n = 0;
+  const t = setInterval(async () => {
+    try { await api('/api/state', 'GET'); clearInterval(t); $('prog').hidden = true; msg('Wieder online.'); refresh(); }
+    catch (e) { if (++n > 40) { clearInterval(t); msg('Gerät antwortet nicht, bitte prüfen.'); } }
+  }, 2000);
+}
+
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
