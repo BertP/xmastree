@@ -10,3 +10,6 @@ void settings_set_wifi(const char* ssid, const char* pass);
 void settings_clear_wifi();
 uint8_t settings_get_brightness(uint8_t def);
 void settings_set_brightness(uint8_t value);
+// Kleine Einzelwerte, z. B. "motif" und "flip"
+uint8_t settings_get_u8(const char* key, uint8_t def);
+void settings_set_u8(const char* key, uint8_t value);

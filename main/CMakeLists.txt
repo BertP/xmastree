@@ -49,7 +49,7 @@ file(WRITE "${gen_dir}/env_config.h"
 #define ENV_OTA_PIN \"${env_pin}\"
 ")
 
-idf_component_register(SRCS "main.cpp" "tree_anim.cpp" "settings.cpp" "wifi.cpp" "web.cpp" "serial_cmd.cpp"
+idf_component_register(SRCS "main.cpp" "tree_anim.cpp" "fire_anim.cpp" "settings.cpp" "wifi.cpp" "web.cpp" "serial_cmd.cpp"
                        REQUIRES eely-smart-matrix esp_timer esp_wifi esp_netif esp_event nvs_flash
                                 esp_http_server app_update esp_app_format driver
                        INCLUDE_DIRS "." "${gen_dir}"

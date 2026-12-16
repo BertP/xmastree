@@ -49,23 +49,27 @@ void settings_clear_wifi()
     nvs_close(h);
 }
 
-uint8_t settings_get_brightness(uint8_t def)
+uint8_t settings_get_u8(const char* key, uint8_t def)
 {
     nvs_handle_t h;
     uint8_t v = def;
     if (nvs_open(NS, NVS_READONLY, &h) == ESP_OK)
     {
-        nvs_get_u8(h, "bright", &v);
+        nvs_get_u8(h, key, &v);
         nvs_close(h);
     }
     return v;
 }
 
-void settings_set_brightness(uint8_t value)
+void settings_set_u8(const char* key, uint8_t value)
 {
     nvs_handle_t h;
     if (nvs_open(NS, NVS_READWRITE, &h) != ESP_OK) return;
-    nvs_set_u8(h, "bright", value);
+    nvs_set_u8(h, key, value);
     nvs_commit(h);
     nvs_close(h);
 }
+
+uint8_t settings_get_brightness(uint8_t def) { return settings_get_u8("bright", def); }
+
+void settings_set_brightness(uint8_t value) { settings_set_u8("bright", value); }

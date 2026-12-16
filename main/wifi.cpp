@@ -89,6 +89,8 @@ void wifi_start()
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wc));
     ESP_ERROR_CHECK(esp_wifi_start());
+    // Kein Modem-Sleep: sonst antwortet das Geraet erst nach Sekundenbruchteilen. Strom kommt aus dem Netzteil.
+    esp_wifi_set_ps(WIFI_PS_NONE);
     ESP_LOGI(TAG, "WLAN gestartet, verbinde mit \"%s\"", s_ssid);
 }
 

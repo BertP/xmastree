@@ -31,7 +31,7 @@ ESP32-WROOM-32, 4 MB Flash, kein PSRAM. 64x32 HUB75, 1/16 Scan, Pinbelegung sieh
 | F12 | Taster oder Serial-Befehl zum Wechsel der Helligkeit oder des Modus. | Kann |
 | F13 | Nachtmodus (dunkler) zeitgesteuert. Braucht WLAN/NTP, daher nur nach Freigabe. | Kann |
 | F14 | Aufstellrichtung im Hochformat (Kabel unten oder oben) ist als Konstante `CABLE_BOTTOM` einstellbar. | Muss |
-| F15 | Schneedecke am Boden: waechst bei starkem Schneefall nach und nach unregelmaessig bis etwas ueber die untersten Zweige (max. 14 Pixel, bedeckt Stamm und Zweigspitzen), schmilzt bei schwachem Schneefall wieder. | Soll |
+| F15 | Schneedecke am Boden: waechst bei starkem Schneefall nach und nach unregelmaessig bis knapp ueber den Stamm (max. 11 Pixel) mit weicher, huegeliger Oberflaeche ohne Zacken, schmilzt bei schwachem Schneefall wieder. | Soll |
 | F16 | Schnee auf den Zweigraendern: waechst bei starkem Schneefall bis hoechstens etwa zur Haelfte der Randpixel (Baum bleibt gruen erkennbar), schmilzt bei schwachem Schneefall wieder. | Soll |
 | F17 | Eine Sternschnuppe rauscht in zufaelligen Abstaenden (ca. 4 bis 12 s) im oberen Drittel leicht ansteigend durchs Bild, die Richtung wechselt jedes Mal (links nach rechts, dann rechts nach links), mit auslaufendem Schweif. Sie zieht hinter dem Baum durch. | Soll |
 | F18 | Santa Claus mit Schlitten und einem Rentier mit leuchtend roter, pulsierender Nase (ca. 21 x 8 Pixel) fliegt regelmaessig (ca. alle 25 bis 35 s) im Vordergrund, also vor dem Baum, in ca. 5 s mit mittlerer Steigung (ca. 35 Grad) von unten seitlich durchs Bild, der Schlitten ca. 20 Grad in Flugrichtung geneigt. Hinter dem Schlitten funkelt eine Spur aus kurz leuchtenden Funken. Er verschwindet in der oberen Ecke, die Seite wechselt jedes Mal. | Soll |
@@ -74,3 +74,14 @@ Konzept: `docs/WEBINTERFACE.md`. Mit der Freigabe entfaellt in Abschnitt 2 "Kein
 | W7 | Firmware-Update ueber die Weboberflaeche (OTA, zwei App-Slots, Rollback bei Fehlstart). Nur mit gesetzter `OTA_PIN` aus der `.env`, sonst gesperrt. Erfordert einmalig neue Partitionstabelle per USB. | Soll |
 | W8 | Nachtmodus per Uhrzeit (NTP), ersetzt F13. | Kann |
 | W9 | Zugriffsschutz fuer alle aendernden Aufrufe durch PIN (Stufe 2). | Kann |
+
+## 10. Motiv Kaminfeuer (freigegeben am 2026-12-16)
+Aufstellort: im kalten, nicht genutzten Kaminofen. Elektronik und Netzteil duerfen nie in einem beheizten oder
+noch warmen Ofen stehen.
+
+| ID | Anforderung | Prioritaet |
+|----|-------------|-----------|
+| K1 | Zweites Motiv im Querformat (64 breit, 32 hoch): ein zusammenhaengendes, mittig zentriertes Feuer mit zuengelnden Flammen, zu den Seiten niedriger auslaufend, volle Breite nutzbar, ohne Holz, von dunkelrot ueber orange bis gelb. | Muss |
+| K2 | Gelegentlich aufsteigende Funken. | Soll |
+| K3 | Reines C++ ohne ESP-IDF, ohne Heap, feste Seed, per Simulator als GIF pruefbar (wie N1, N2, N4). | Muss |
+| K4 | Motiv (Baum oder Kamin) im Webinterface waehlbar, bleibt nach Neustart erhalten. Aufstellrichtung um 180 Grad drehbar. | Muss |

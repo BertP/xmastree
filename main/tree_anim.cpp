@@ -7,8 +7,8 @@ const int CX = 16;
 const Tier TIERS[] = { {9, 23, 1, 9}, {20, 38, 4, 12}, {34, 53, 6, 15} };
 const int TRUNK_Y0 = 54, TRUNK_Y1 = 60, TRUNK_X0 = 14, TRUNK_X1 = 18;
 
-// maximale Schneehoehe je Spalte: sanfte Huegel statt glatter Kante
-const uint8_t GROUND_LIMIT[TREE_W] = { 11,12,13,14,14,13,12,11,10,11,12,13,14,14,13,12, 11,10,10,11,12,13,14,14,13,12,11,10,11,12,13,14 };
+// maximale Schneehoehe je Spalte: zwei flache, weiche Huegel knapp bis ueber den Stamm (Zweige enden bei y = 53)
+const uint8_t GROUND_LIMIT[TREE_W] = { 9,9,9,9,10,10,10,10,11,11,11,10,10,10,9,9, 9,9,10,10,10,10,11,11,11,10,10,10,10,9,9,9 };
 
 // Santa mit Schlitten und Rentier, blickt nach rechts, 21 x 8 Pixel (N = Nase, H = Leuchten um die Nase)
 const int SANTA_W = 21, SANTA_H = 8;
@@ -264,21 +264,27 @@ void TreeAnim::DrawFlakes(uint8_t* fb)
 void TreeAnim::Land(int x)
 {
     if (Rand() & 1) return;  // nur jede zweite Flocke bleibt liegen
-    // in die tiefste Nachbarspalte rutschen, damit keine Tuerme entstehen
+    // in die Spalte der Umgebung rutschen, der am meisten zur Hoechsthoehe fehlt: die Decke waechst gleichmaessig
     int best = x;
-    if (x > 0 && _ground[x - 1] < _ground[best]) best = x - 1;
-    if (x < TREE_W - 1 && _ground[x + 1] < _ground[best]) best = x + 1;
+    for (int n = x - 3; n <= x + 3; n++)
+    {
+        if (n < 0 || n >= TREE_W) continue;
+        if (GROUND_LIMIT[n] - _ground[n] > GROUND_LIMIT[best] - _ground[best]) best = n;
+    }
     if (_ground[best] < GROUND_LIMIT[best]) _ground[best]++;
 }
 
 void TreeAnim::MeltGround()
 {
-    int start = Rand() % TREE_W;
-    for (int k = 0; k < TREE_W; k++)
+    // immer an der hoechsten Stelle abtauen, dadurch keine Zacken
+    const int start = Rand() % TREE_W;
+    int best = start;
+    for (int k = 1; k < TREE_W; k++)
     {
-        int x = (start + k) % TREE_W;
-        if (_ground[x] > 0) { _ground[x]--; return; }
+        const int x = (start + k) % TREE_W;
+        if (_ground[x] > _ground[best]) best = x;
     }
+    if (_ground[best] > 0) _ground[best]--;
 }
 
 void TreeAnim::DrawSnow(uint8_t* fb)
@@ -298,8 +304,19 @@ void TreeAnim::DrawSnow(uint8_t* fb)
 void TreeAnim::DrawGround(uint8_t* fb)
 {
     for (int x = 0; x < TREE_W; x++)
-        for (int h = 0; h < _ground[x]; h++)
-            Put(fb, x, TREE_H - 1 - h, 120, 130, 160);
+    {
+        // Oberflaeche ueber 5 Spalten gemittelt zeichnen, das glaettet die einzelnen Flocken weg
+        int sum = 0;
+        for (int n = -2; n <= 2; n++)
+        {
+            int i = x + n;
+            if (i < 0) i = 0;
+            if (i >= TREE_W) i = TREE_W - 1;
+            sum += _ground[i];
+        }
+        const int top = (sum + 2) / 5;
+        for (int h = 0; h < top; h++) Put(fb, x, TREE_H - 1 - h, 120, 130, 160);
+    }
 }
 
 void TreeAnim::DrawMeteor(uint8_t* fb)

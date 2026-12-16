@@ -91,16 +91,16 @@ static esp_err_t HandleState(httpd_req_t* req)
     for (char* p = ssid; *p; p++) if (*p == '"' || *p == '\\' || *p < 32) *p = '_';
 
     const esp_partition_t* run = esp_ota_get_running_partition();
-    char buf[420];
+    char buf[480];
     snprintf(buf, sizeof buf,
              "{\"version\":\"%s\",\"slot\":\"%s\",\"uptime\":%lld,\"brightness\":%u,\"ssid\":\"%s\",\"rssi\":%d,"
-             "\"ip\":\"%s\",\"heap\":%u,\"minheap\":%u,\"flakes\":%d,\"snow\":%d,\"pin\":%s}",
+             "\"ip\":\"%s\",\"heap\":%u,\"minheap\":%u,\"flakes\":%d,\"snow\":%d,\"pin\":%s,\"motif\":\"%s\",\"flip\":%s}",
              esp_app_get_description()->version, run ? run->label : "?", (long long)(esp_timer_get_time() / 1000000),
              (unsigned)g_app.brightness, ssid, wifi_rssi(), wifi_ip(),
              (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
              (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL),
              g_app.anim ? g_app.anim->FlakeTarget() : 0, g_app.anim ? g_app.anim->GroundSnowTotal() : 0,
-             ENV_OTA_PIN[0] ? "true" : "false");
+             ENV_OTA_PIN[0] ? "true" : "false", g_app.motif == MOTIF_FIRE ? "fire" : "tree", g_app.flip ? "true" : "false");
     return SendJson(req, buf);
 }
 
@@ -120,6 +120,19 @@ static esp_err_t HandleParams(httpd_req_t* req)
             g_app.brightness = (uint8_t)v;
             g_app.brightnessDirty = true;
         }
+    }
+    // Motiv und Drehung werden sofort gespeichert (seltene Aenderungen)
+    k = strstr(body, "\"motif\"");
+    if (k)
+    {
+        g_app.motif = strstr(k, "\"fire\"") ? MOTIF_FIRE : MOTIF_TREE;
+        settings_set_u8("motif", g_app.motif);
+    }
+    k = strstr(body, "\"flip\"");
+    if (k && (k = strchr(k, ':')) != nullptr)
+    {
+        g_app.flip = atoi(k + 1) != 0;
+        settings_set_u8("flip", g_app.flip ? 1 : 0);
     }
     return SendJson(req, "{\"ok\":true}");
 }

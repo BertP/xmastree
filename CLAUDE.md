@@ -19,6 +19,7 @@ Floskeln, keine Gedankenstriche (Em Dashes) in Texten.
 ## Aufbau des Repos
 - `main/tree_anim.{h,cpp}`: Animation. Reines C++, KEINE ESP-IDF-Abhaengigkeit. Rendert in einen
   RGB888-Framebuffer im Hochformat (32*64*3). Muss auf dem PC kompilierbar bleiben.
+- `main/fire_anim.{h,cpp}`: zweites Motiv Kaminfeuer im Querformat (64*32*3), ebenfalls ohne ESP-IDF. Motivwahl im Web.
 - `main/main.cpp`: Display-Initialisierung und Ausgabeschleife (nur ESP-spezifischer Code).
 - `main/wifi.cpp`, `web.cpp`, `serial_cmd.cpp`, `settings.cpp`, `web/index.html`: WLAN, Webinterface mit OTA, Serial-Befehle,
   NVS-Einstellungen, eingebettete Seite. Konzept in `docs/WEBINTERFACE.md`. Laufen auf Core 1, der Display-Treiber auf Core 0.
@@ -31,6 +32,7 @@ Floskeln, keine Gedankenstriche (Em Dashes) in Texten.
 
 ## Befehle
 - Simulator: `g++ -O1 -Wall -Wextra -o /tmp/sim sim/sim.cpp main/tree_anim.cpp && mkdir -p /tmp/frames && /tmp/sim /tmp/frames 330 && python3 sim/make_gif.py /tmp/frames docs/preview.gif`
+- Simulator Kamin: `g++ -O1 -Wall -Wextra -o /tmp/sim_fire sim/sim_fire.cpp main/fire_anim.cpp && mkdir -p /tmp/fire && /tmp/sim_fire /tmp/fire 100 && python3 sim/make_gif.py /tmp/fire docs/preview_kamin.gif`
 - ESP-IDF laden (Version 5.3 oder neuer, Pfad pruefen): `. ~/esp/esp-idf/export.sh`
 - Bauen: `idf.py set-target esp32 && idf.py build`
 - Flashen per USB: `idf.py -p /dev/ttyUSB0 flash`. Aus WSL2 nur mit usbipd-win. Sonst Binaries aus `build/` ueber den

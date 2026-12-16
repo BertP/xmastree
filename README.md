@@ -19,6 +19,10 @@ https://github.com/JPlenert/eely-smart-matrix (siehe dortige Lizenz). Die Pinbel
 Wichtig: Beim USB-Flashen liegt alles in `build/flash_args` (Bootloader 0x1000, Partitionstabelle 0x8000,
 ota_data_initial.bin 0xf000, App 0x20000). Das Originalprojekt liegt danach nicht mehr auf dem Chip.
 
+## Motive
+Weihnachtsbaum (Hochformat) oder Kaminfeuer (Querformat), Auswahl auf der Webseite, bleibt nach dem Neustart erhalten.
+Das Kaminfeuer nur in einen kalten, nicht genutzten Ofen stellen.
+
 ## WLAN und Webinterface
 1. Die `.env` (beim ersten Build leer angelegt) mit den Werten aus `.env.example` fuellen, mindestens `WIFI_PASS` und `OTA_PIN`.
    Werte stehen woertlich da, ohne Escape-Zeichen, Anfuehrungszeichen aussen sind optional. Die Datei wird nie eingecheckt.

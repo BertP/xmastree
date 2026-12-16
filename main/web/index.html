@@ -32,13 +32,20 @@
   <div class="sub" id="head">verbinde ...</div>
 
   <section>
+    <h2>Motiv</h2>
+    <button id="m_tree">🎄 Baum</button>
+    <button id="m_fire">🔥 Kaminfeuer</button>
+    <div><label><input type="checkbox" id="flip"> Bild um 180 Grad drehen</label></div>
+  </section>
+
+  <section>
     <h2>Helligkeit</h2>
     <input type="range" id="br" min="5" max="255" value="60">
     <div class="row"><span>Wert</span><span id="brv">-</span></div>
     <button id="save" class="alt">Dauerhaft speichern</button>
   </section>
 
-  <section>
+  <section class="treeonly">
     <h2>Jetzt starten</h2>
     <button id="santa">🎅 Santa</button>
     <button id="meteor">☄ Sternschnuppe</button>
@@ -51,8 +58,8 @@
     <div class="row"><span>IP</span><span id="s_ip">-</span></div>
     <div class="row"><span>Firmware</span><span id="s_ver">-</span></div>
     <div class="row"><span>Laufzeit</span><span id="s_up">-</span></div>
-    <div class="row"><span>Schneefall</span><span id="s_fl">-</span></div>
-    <div class="row"><span>Schneehöhe</span><span id="s_sn">-</span></div>
+    <div class="row treeonly"><span>Schneefall</span><span id="s_fl">-</span></div>
+    <div class="row treeonly"><span>Schneehöhe</span><span id="s_sn">-</span></div>
     <div class="row"><span>Freier Speicher</span><span id="s_heap">-</span></div>
   </section>
 
@@ -100,11 +107,25 @@ async function refresh() {
     $('s_sn').textContent = s.snow + ' Pixel';
     $('s_heap').textContent = Math.round(s.heap / 1024) + ' KB (Minimum ' + Math.round(s.minheap / 1024) + ' KB)';
     $('warn').style.display = s.pin ? 'none' : 'block';
+    showMotif(s.motif);
+    $('flip').checked = s.flip;
     $('ota').disabled = $('reboot').disabled = !s.pin;
   } catch (e) {
     $('head').textContent = 'keine Verbindung';
   }
 }
+
+function showMotif(m) {
+  $('m_tree').className = m === 'tree' ? '' : 'alt';
+  $('m_fire').className = m === 'fire' ? '' : 'alt';
+  document.querySelectorAll('.treeonly').forEach(e => { e.style.display = m === 'tree' ? '' : 'none'; });
+}
+function setMotif(m) {
+  api('/api/params', 'POST', { motif: m }).then(() => { showMotif(m); msg(m === 'fire' ? 'Kaminfeuer an.' : 'Baum an.'); }).catch(e => msg(e.message));
+}
+$('m_tree').onclick = () => setMotif('tree');
+$('m_fire').onclick = () => setMotif('fire');
+$('flip').onchange = () => api('/api/params', 'POST', { flip: $('flip').checked ? 1 : 0 }).catch(e => msg(e.message));
 
 $('br').addEventListener('input', () => {
   editing = true;
